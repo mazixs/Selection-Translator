@@ -129,7 +129,7 @@ test("the current version is the newest section of CHANGELOG.md", () => {
 
 test("the CLI prints the section and exits non-zero without one", () => {
   const { version } = readJson("package.json");
-  const script = join(ROOT, "scripts/release-notes.ts");
+  const script = "scripts/release-notes.ts";
   const run = (...args: string[]) =>
     execFileSync(process.execPath, ["--import", "tsx", script, ...args], {
       cwd: ROOT,

@@ -76,18 +76,24 @@ export function clampPanelOpacity(value: unknown): number {
   return Math.min(MAX_PANEL_OPACITY, Math.max(MIN_PANEL_OPACITY, Math.round(parsed)));
 }
 
-function getStringSetting(
-  value: unknown,
-  fallback: string,
-  options: { trim?: boolean } = {},
-): string {
-  if (typeof value !== "string") {
-    return fallback;
-  }
-
-  const nextValue = options.trim === false ? value : value.trim();
-  return nextValue ? nextValue : fallback;
+export function getContentSettings(settings: Settings) {
+  const {
+    targetLanguage,
+    uiLanguage,
+    panelOpacity,
+    showSelectionToolbar,
+    keepPanelOpen,
+  } = settings;
+  return {
+    targetLanguage,
+    uiLanguage,
+    panelOpacity,
+    showSelectionToolbar,
+    keepPanelOpen,
+  };
 }
+
+export type ContentSettings = ReturnType<typeof getContentSettings>;
 
 function getOptionalStringSetting(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
@@ -116,16 +122,13 @@ export function mergeSettings(settings: SettingsInput = {}): Settings {
     (provider === "libretranslate" ? legacyApiKey : "");
 
   return {
-    ...DEFAULT_SETTINGS,
     provider,
-    targetLanguage: getStringSetting(
-      settings.targetLanguage,
+    targetLanguage:
+      getOptionalStringSetting(settings.targetLanguage) ||
       DEFAULT_SETTINGS.targetLanguage,
-    ),
-    sourceLanguage: getStringSetting(
-      settings.sourceLanguage,
+    sourceLanguage:
+      getOptionalStringSetting(settings.sourceLanguage) ||
       DEFAULT_SETTINGS.sourceLanguage,
-    ),
     endpoint: getOptionalStringSetting(settings.endpoint),
     yandexApiKey,
     libreTranslateApiKey,

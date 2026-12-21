@@ -1,11 +1,31 @@
 import { MENU_IDS, setupContextMenus } from "./context-menus.js";
 import { getUiLocale, parseUiLanguagePreference, type UiLocale } from "./i18n.js";
 import { getRuntimeMessage, type RuntimeMessage } from "./messages.js";
-import { loadSettings } from "./settings.js";
+import { DEFAULT_SETTINGS, getContentSettings, loadSettings } from "./settings.js";
 import { translateText } from "./translator.js";
 
 function logContextMenuSetupError(error: unknown) {
   console.warn("Failed to configure context menus", error);
+}
+
+// Keep provider credentials out of content scripts, including storage events.
+void chrome.storage.sync.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+
+const contentKeys = Object.keys(getContentSettings(DEFAULT_SETTINGS));
+
+let notificationId = 0;
+
+async function notifySettingsChanged() {
+  const id = ++notificationId;
+  const [tabs, stored] = await Promise.all([
+    chrome.tabs.query({ discarded: false }),
+    loadSettings(),
+  ]);
+  if (id !== notificationId) return;
+  const settings = getContentSettings(stored);
+  await Promise.all(
+    tabs.map((tab) => sendToTab(tab.id, { type: "ST_SETTINGS_CHANGED", settings })),
+  );
 }
 
 let menuRefreshId = 0;
@@ -62,6 +82,10 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     return;
   }
 
+  if (contentKeys.some((key) => Object.hasOwn(changes, key))) {
+    void notifySettingsChanged().catch(() => console.warn("Could not notify tabs"));
+  }
+
   // The change carries the new value, so the menu needs no storage read.
   if (changes.uiLanguage) {
     const locale = getUiLocale(parseUiLanguagePreference(changes.uiLanguage.newValue));
@@ -107,16 +131,25 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
         settings,
       });
       sendResponse(result);
-    })();
+    })().catch(() => sendResponse(null));
 
     return true;
   }
 
   if (runtimeMessage.type === "ST_GET_SETTINGS") {
     (async () => {
-      sendResponse(await loadSettings());
-    })();
+      sendResponse(getContentSettings(await loadSettings()));
+    })().catch(() => sendResponse(null));
 
+    return true;
+  }
+
+  if (runtimeMessage.type === "ST_SET_TARGET") {
+    const { targetLanguage } = runtimeMessage;
+    void chrome.storage.sync.set({ targetLanguage }).then(
+      () => sendResponse({ ok: true }),
+      () => sendResponse({ ok: false }),
+    );
     return true;
   }
 

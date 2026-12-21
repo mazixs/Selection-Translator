@@ -5,6 +5,7 @@ import {
   type Cooldown,
   createCooldown,
   createPacer,
+  defaultSleep,
   getBackoffMs,
   type Pacer,
   parseRetryAfterMs,
@@ -123,10 +124,14 @@ const YANDEX_TRANSLATE_URL =
 const GOOGLE_COOLDOWN_KEY = "google";
 const RETRYABLE_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
-const defaultSleep: Sleep = (ms) =>
-  new Promise((resolve) => {
-    setTimeout(resolve, ms);
-  });
+function requestOptions(): RequestInit {
+  return {
+    method: "POST",
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  };
+}
 
 export function createTranslateRuntime(
   options: Partial<TranslateRuntime> = {},
@@ -297,7 +302,7 @@ async function translateWithGoogle(context: ProviderContext): Promise<Translatio
 
     try {
       response = await fetchImpl(request.url, {
-        method: "POST",
+        ...requestOptions(),
         headers: request.headers,
         body: request.body,
       });
@@ -368,7 +373,7 @@ async function translateWithYandex(context: ProviderContext): Promise<Translatio
   await runtime.pacer.wait();
 
   const response = await fetchImpl(YANDEX_TRANSLATE_URL, {
-    method: "POST",
+    ...requestOptions(),
     headers: {
       "Content-Type": "application/json",
       Authorization: `Api-Key ${settings.yandexApiKey}`,
@@ -410,7 +415,7 @@ async function translateWithLibreTranslate(
   await runtime.pacer.wait();
 
   const response = await fetchImpl(endpoint, {
-    method: "POST",
+    ...requestOptions(),
     headers: {
       "Content-Type": "application/json",
     },
@@ -535,7 +540,12 @@ export async function translateText({
   }
 
   const cacheKey = buildCacheKey({
-    provider: settings.provider,
+    provider: JSON.stringify([
+      settings.provider,
+      getFallbackProvider(settings, endpoint),
+      endpoint,
+      settings.yandexFolderId,
+    ]),
     sourceLanguage: getSourceLanguage(settings),
     targetLanguage: settings.targetLanguage,
     text: limited.text,
@@ -557,7 +567,9 @@ export async function translateText({
   const pending = runtime.inflight.get(cacheKey);
 
   if (pending) {
-    return pending;
+    // Different selections can share a prefix after trimming.
+    const result = await pending;
+    return { ...result, wasTrimmed: limited.wasTrimmed };
   }
 
   const context: LibreTranslateContext = {

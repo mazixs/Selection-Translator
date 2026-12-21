@@ -10,7 +10,7 @@ export function getLanguageNameKey(code: TargetLanguage): MessageKey {
   return `language.${code}`;
 }
 
-function isTargetLanguage(code: string): code is TargetLanguage {
+export function isTargetLanguage(code: string): code is TargetLanguage {
   return (TARGET_LANGUAGES as readonly string[]).includes(code);
 }
 

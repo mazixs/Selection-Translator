@@ -87,10 +87,6 @@ export const GOOGLE_ROUTES: ReadonlyArray<GoogleRoute> = ROUTE_DEFINITIONS.map(
   }),
 );
 
-export const GOOGLE_ORIGINS: ReadonlyArray<string> = [
-  ...new Set(GOOGLE_ROUTES.map((route) => route.origin)),
-];
-
 function joinStrings(values: unknown[]): string {
   return values.map((value) => (typeof value === "string" ? value : "")).join("");
 }

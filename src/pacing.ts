@@ -29,7 +29,7 @@ export const REQUEST_JITTER_MS = 220;
 export const RATE_LIMIT_COOLDOWN_MS = 90_000;
 export const MAX_COOLDOWN_MS = 10 * 60_000;
 
-const defaultSleep: Sleep = (ms) =>
+export const defaultSleep: Sleep = (ms) =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);
   });

@@ -10,3 +10,18 @@ test("a translate request carries only the text: settings come from storage", ()
   );
   assert.equal(getRuntimeMessage({ type: "ST_TRANSLATE" }), null);
 });
+
+test("language changes accept only supported targets and discard extra fields", () => {
+  assert.equal(
+    getRuntimeMessage({ type: "ST_SET_TARGET", targetLanguage: "unknown" }),
+    null,
+  );
+  assert.deepEqual(
+    getRuntimeMessage({
+      type: "ST_SET_TARGET",
+      targetLanguage: "en",
+      provider: "yandex",
+    }),
+    { type: "ST_SET_TARGET", targetLanguage: "en" },
+  );
+});

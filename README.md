@@ -2,18 +2,18 @@
 
 **English** | [Русский](README.ru.md)
 
-Selection Translator is a compact extension for Chromium browsers that translates selected text right on the page. Select a fragment and press `Translate` or `Copy`: the result shows up in a neat floating panel, without going to a separate site.
+Selection Translator translates selected text on the page in Chromium browsers. Select a passage and click `Translate` to read it, or use `⇄` to translate and copy in one step.
 
 <p align="center">
-  <img src="docs/images/selection-toolbar.png" alt="The Selection Translator floating toolbar" width="410">
+  <img src="docs/images/selection-toolbar.png" alt="Selected text and the toolbar with the Translate button" width="307">
 </p>
 
 The project is a Manifest V3 extension and works in Chrome, Yandex Browser and other Chromium browsers that support the extension APIs it needs.
 
 ## Features
 
-- A floating action toolbar next to the selected text.
-- Translation in a small window that scrolls for long fragments.
+- A toolbar at the active end of the selection, even when selecting backwards.
+- A movable panel with internal scrolling for long translations.
 - Copying the source text and the finished translation, including translate-and-copy with one `⇄` button. It copies only a translation that arrived for the current selection. If the translation window was closed before the reply came, the clipboard stays as it was. If the tab lost focus meanwhile, the translation is not copied either, and the window suggests pressing `⧉`.
 - The browser's native context menu for selected text.
 - Settings for the provider, the target language, the character limit and the panel behavior.
@@ -35,10 +35,15 @@ The extension name and description in `chrome://extensions` and in the store are
 ## Workflow
 
 1. Select text on any regular web page.
-2. Press `Translate` on the floating toolbar.
-3. Read the translation in the small window next to the selection.
-4. Copy the source text or the translation with one button.
-5. If needed, change the provider and the language in the extension settings.
+2. Click `Translate`. The toolbar appears above the selection if there is too little space below it.
+3. Drag any empty part of the header with a mouse or finger to uncover the page. With a keyboard, Tab to the header and use the arrow keys. Hold Shift to move one pixel at a time.
+4. Choose another language in the header or press `⧉` to copy the translation. The panel keeps its position when you change languages or scroll the page. A new translation opens by the new selection.
+
+<p align="center">
+  <img src="docs/images/translation-panel-en.png" alt="Translation panel with a language selector, draggable header and copy button" width="408">
+</p>
+
+When you zoom, resize the browser or receive a longer translation, the panel moves just enough to stay in view. Scrolling the page dismisses the toolbar. If the browser cannot locate the selection, use the context menu to open a centered translation. See the [placement design](docs/specs/2026-12-21-overlay-placement.md).
 
 ## Development setup
 
@@ -54,17 +59,17 @@ After changes to the TypeScript code or `manifest.json`, run `npm run build` and
 
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `npm run lint` | Checks the code with Biome: linter, formatting and import order |
-| `npm run lint:fix` | Formats the code and applies Biome's safe fixes |
-| `npm run typecheck` | Checks TypeScript in strict mode without writing files |
-| `npm test` | Runs the tests with the built-in Node.js test runner and `tsx` |
-| `npm run build` | Builds the working Manifest V3 extension into `dist/` |
-| `npm run verify` | Runs lint, typecheck, tests and build |
+| Command                          | What it does                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run lint`                   | Checks the code with Biome: linter, formatting and import order                           |
+| `npm run lint:fix`               | Formats the code and applies Biome's safe fixes                                           |
+| `npm run typecheck`              | Checks TypeScript in strict mode without writing files                                    |
+| `npm test`                       | Runs the tests with the built-in Node.js test runner and `tsx`                            |
+| `npm run build`                  | Builds the working Manifest V3 extension into `dist/`                                     |
+| `npm run verify`                 | Runs lint, typecheck, tests and build                                                     |
 | `npm run release-notes -- 1.4.0` | Prints a version's section of `CHANGELOG.md`: this is how CD gets the GitHub Release text |
-| `npm run pack` | Builds the extension and packs `dist/` into a zip archive in `outputs/` |
-| `npm run zip` | Packs an already built `dist/` without rebuilding, as CI does |
+| `npm run pack`                   | Builds the extension and packs `dist/` into a zip archive in `outputs/`                   |
+| `npm run zip`                    | Packs an already built `dist/` without rebuilding, as CI does                             |
 
 The finished archive appears here:
 
@@ -123,20 +128,20 @@ If the tag number does not match the versions in `package.json` and `manifest.js
 
 ## Project structure
 
-| Path | Purpose |
-| --- | --- |
-| `CHANGELOG.md` | The change log by version, the source of the GitHub Release text |
-| `manifest.json` | The Manifest V3 configuration, points to the JS files in the built `dist/` |
-| `src/` | TypeScript code of the content script, the background service worker, the settings and the translators |
-| `src/locales/` | Interface texts in English, Russian and Spanish |
-| `popup/` | The extension popup: HTML/CSS and a TypeScript entry point |
-| `options/` | The settings page: HTML/CSS and a TypeScript entry point |
-| `assets/` | Extension icons: SVG sources and PNGs rendered from them. Only files the extension loads go into the build |
-| `scripts/` | Building the TypeScript sources into a working `dist/`, the list of assets it includes, the manifest `_locales`, and extracting the release text from `CHANGELOG.md` |
-| `tests/` | Tests of the manifest, the build contents, the UI scripts, the translations, the settings and the translators |
-| `docs/` | README screenshots and design specifications |
-| `.github/workflows/` | The GitHub Actions workflow: checks, build and release publishing |
-| `.nvmrc` | The Node.js version for development and CI |
+| Path                 | Purpose                                                                                                                                                              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CHANGELOG.md`       | The change log by version, the source of the GitHub Release text                                                                                                     |
+| `manifest.json`      | The Manifest V3 configuration, points to the JS files in the built `dist/`                                                                                           |
+| `src/`               | TypeScript code of the content script, the background service worker, the settings and the translators                                                               |
+| `src/locales/`       | Interface texts in English, Russian and Spanish                                                                                                                      |
+| `popup/`             | The extension popup: HTML/CSS and a TypeScript entry point                                                                                                           |
+| `options/`           | The settings page: HTML/CSS and a TypeScript entry point                                                                                                             |
+| `assets/`            | Extension icons: SVG sources and PNGs rendered from them. Only files the extension loads go into the build                                                           |
+| `scripts/`           | Building the TypeScript sources into a working `dist/`, the list of assets it includes, the manifest `_locales`, and extracting the release text from `CHANGELOG.md` |
+| `tests/`             | Tests of the manifest, the build contents, the UI scripts, the translations, the settings and the translators                                                        |
+| `docs/`              | README screenshots and design specifications                                                                                                                         |
+| `.github/workflows/` | The GitHub Actions workflow: checks, build and release publishing                                                                                                    |
+| `.nvmrc`             | The Node.js version for development and CI                                                                                                                           |
 
 ## Translation providers
 
@@ -174,6 +179,12 @@ The settings page has five sections with descriptions, the provider fields are s
 ## Upgrading to 1.5.0
 
 Version 1.5.0 makes the interface available in English, Russian and Spanish. By default it follows the browser language, and any other language gets English. If your browser is not in Russian and you want the Russian interface back, choose it in **Settings → Interface → Interface language**. Translation errors now also name the provider that failed. The permissions do not change. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+
+## Upgrading to 1.6.0
+
+Drag the panel by its header. No new permissions are required. If you use an unpacked build, reload it at `chrome://extensions` and refresh open tabs.
+
+Only trusted extension contexts can access `chrome.storage.sync`. Content scripts receive five display preferences without API keys. Each translation request has a 15-second timeout and omits cookies. For LibreTranslate, configure the final service URL because the extension no longer follows redirects. Switching servers keeps cached results separate.
 
 ## Upgrading to 1.4.0
 

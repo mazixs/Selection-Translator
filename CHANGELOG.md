@@ -4,6 +4,29 @@ This file collects the user-visible changes of Selection Translator. The format 
 
 A version's section becomes the GitHub Release description, so every version needs a section headed `## X.Y.Z - YYYY-MM-DD` with content. The tests and CD check this.
 
+## 1.6.0 - 2026-12-21
+
+### Added
+
+- Drag the translation panel by any empty part of its header with a mouse or touch. Focus the header and use the arrow keys to move it, or hold Shift for one-pixel steps.
+
+### Fixed
+
+- The release notes command now prints the changelog section when invoked with a relative script path on Windows.
+- The toolbar follows the active end of a backward selection, flips above the text near the bottom edge and closes on scroll. If selection coordinates are unavailable, the context menu still opens a centered translation.
+- The panel stays within the visible area as translations load, the window resizes or the zoom changes. Scrolling and language changes preserve its position. A new selection no longer clears the translation already on display.
+- Switching LibreTranslate servers or fallback providers keeps cached and pending requests separate. Parallel requests with the same truncated text retain their own truncation indicators.
+
+### Security
+
+- Restricted sync storage to trusted extension contexts. Content scripts receive only display preferences and can request a validated target language change. No new permissions are required.
+- Translation requests omit cookies, reject redirects and time out after 15 seconds per attempt. If your LibreTranslate address redirects, use the final endpoint URL.
+
+### Changed
+
+- Read display settings once per update across open tabs. Removed unused code, enabled unused declaration checks and updated Biome, TypeScript, esbuild, tsx and the Chrome and Node.js types.
+- Updated both READMEs with localized screenshots and instructions for moving the panel.
+
 ## 1.5.0 - 2026-10-19
 
 ### Added

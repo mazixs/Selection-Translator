@@ -272,10 +272,6 @@ h1 {
   padding: 10px 12px;
 }
 
-.field-compact input {
-  max-width: 220px;
-}
-
 .field-head {
   align-items: baseline;
   display: flex;
@@ -305,21 +301,13 @@ h1 {
   background: var(--hover-bg);
 }
 
-.switch-field input {
-  accent-color: var(--accent);
-  flex: 0 0 auto;
-  height: 20px;
-  margin: 1px 0 0;
-  width: 20px;
-}
-
 .switch-text {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-input:not([type="range"]):not([type="checkbox"]),
+input:where(:not([type="range"], [type="checkbox"])),
 select {
   background: var(--control-bg);
   border: 1px solid var(--control-border);
@@ -335,9 +323,21 @@ select {
   width: 100%;
 }
 
-input:not([type="range"]):not([type="checkbox"]):hover,
+input:where(:not([type="range"], [type="checkbox"])):hover,
 select:hover {
   border-color: var(--border-strong);
+}
+
+.switch-field input {
+  accent-color: var(--accent);
+  flex: 0 0 auto;
+  height: 20px;
+  margin: 1px 0 0;
+  width: 20px;
+}
+
+.field-compact input {
+  max-width: 220px;
 }
 
 .field select {
@@ -352,6 +352,22 @@ input[type="range"] {
   margin: 0;
   padding: 0;
   width: 100%;
+}
+
+button {
+  background: var(--accent);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--button-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  min-height: 44px;
+  padding: 0 20px;
+  transition:
+    background-color 140ms var(--ease),
+    border-color 140ms var(--ease);
 }
 
 input:focus-visible,
@@ -458,23 +474,6 @@ button:focus-visible {
 .status[data-state="pending"] {
   color: var(--status-pending-text);
 }
-
-button {
-  background: var(--accent);
-  border: 1px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--button-text);
-  cursor: pointer;
-  font: inherit;
-  font-size: 15px;
-  font-weight: 500;
-  min-height: 44px;
-  padding: 0 20px;
-  transition:
-    background-color 140ms var(--ease),
-    border-color 140ms var(--ease);
-}
-
 button:hover {
   background: var(--accent-hover);
 }

@@ -43,6 +43,11 @@
   background: var(--stx-surface);
   border: 1px solid var(--stx-line);
   pointer-events: auto;
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: var(--stx-width);
+  max-height: var(--stx-height);
 }
 
 #selection-translator-root .stx-toolbar {
@@ -54,7 +59,9 @@
     0 2px 6px rgb(18 25 38 / 0.08);
   display: flex;
   gap: 2px;
-  min-height: 34px;
+  width: max-content;
+  flex-wrap: wrap;
+  overflow: auto;
   padding: 4px;
   user-select: none;
   white-space: nowrap;
@@ -107,6 +114,14 @@
   padding: 0 6px;
 }
 
+#selection-translator-root .stx-copy-translation {
+  border: 1px solid var(--stx-line);
+  font-weight: 500;
+  height: 32px;
+  padding: 0 14px;
+  width: 100%;
+}
+
 #selection-translator-root .stx-button:hover,
 #selection-translator-root .stx-icon-button:hover,
 #selection-translator-root .stx-copy-translation:hover {
@@ -117,66 +132,6 @@
 #selection-translator-root .stx-icon-button:active,
 #selection-translator-root .stx-copy-translation:active {
   background: var(--stx-active);
-}
-
-#selection-translator-root .stx-button:focus-visible,
-#selection-translator-root .stx-icon-button:focus-visible,
-#selection-translator-root .stx-copy-translation:focus-visible,
-#selection-translator-root .stx-language-select:focus-visible {
-  outline: 2px solid var(--stx-accent);
-  outline-offset: 2px;
-}
-
-#selection-translator-root .stx-panel {
-  border-radius: var(--stx-radius);
-  box-shadow:
-    0 20px 44px rgb(18 25 38 / 0.16),
-    0 3px 10px rgb(18 25 38 / 0.1);
-  color: var(--stx-ink);
-  display: flex;
-  flex-direction: column;
-  max-height: min(380px, calc(100vh - 24px));
-  overflow: hidden;
-  width: min(344px, calc(100vw - 24px));
-}
-
-/* Only when the surface lets the page through: the blur keeps text readable. */
-#selection-translator-root[data-translucent="true"] .stx-toolbar,
-#selection-translator-root[data-translucent="true"] .stx-panel {
-  -webkit-backdrop-filter: blur(16px) saturate(1.6);
-  backdrop-filter: blur(16px) saturate(1.6);
-}
-
-#selection-translator-root .stx-panel.stx-enter {
-  animation: stx-panel-in 170ms var(--stx-ease) both;
-}
-
-@keyframes stx-panel-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.985);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-#selection-translator-root .stx-panel-header {
-  align-items: center;
-  border-bottom: 1px solid var(--stx-line-soft);
-  display: flex;
-  gap: 8px;
-  justify-content: space-between;
-  margin: 0;
-  min-height: 46px;
-  padding: 7px 8px 7px 12px;
-}
-
-#selection-translator-root .stx-language-label {
-  display: inline-flex;
-  min-width: 0;
 }
 
 #selection-translator-root .stx-language-select {
@@ -198,6 +153,80 @@
   transition: background-color 140ms var(--stx-ease);
 }
 
+#selection-translator-root .stx-panel {
+  border-radius: var(--stx-radius);
+  box-shadow:
+    0 20px 44px rgb(18 25 38 / 0.16),
+    0 3px 10px rgb(18 25 38 / 0.1);
+  color: var(--stx-ink);
+  display: flex;
+  flex-direction: column;
+  max-height: min(380px, var(--stx-height));
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: 344px;
+}
+
+/* Only when the surface lets the page through: the blur keeps text readable. */
+#selection-translator-root[data-translucent="true"] .stx-toolbar,
+#selection-translator-root[data-translucent="true"] .stx-panel {
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+
+#selection-translator-root .stx-panel.stx-enter {
+  animation: stx-panel-in 170ms var(--stx-ease) both;
+}
+
+@keyframes stx-panel-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+#selection-translator-root .stx-panel-header {
+  align-items: center;
+  border-bottom: 1px solid var(--stx-line-soft);
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin: 0;
+  flex: none;
+  flex-wrap: wrap;
+  min-height: 46px;
+  padding: 7px 8px 7px 12px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#selection-translator-root .stx-panel-header.stx-dragging {
+  cursor: grabbing;
+}
+
+#selection-translator-root .stx-panel-header:focus-visible {
+  outline: 2px solid var(--stx-accent);
+  outline-offset: -3px;
+}
+
+#selection-translator-root .stx-button:focus-visible,
+#selection-translator-root .stx-icon-button:focus-visible,
+#selection-translator-root .stx-copy-translation:focus-visible,
+#selection-translator-root .stx-language-select:focus-visible {
+  outline: 2px solid var(--stx-accent);
+  outline-offset: 2px;
+}
+
+#selection-translator-root .stx-language-label {
+  display: inline-flex;
+  min-width: 0;
+}
+
 #selection-translator-root .stx-language-select:hover {
   background-color: var(--stx-hover);
 }
@@ -212,7 +241,7 @@
 #selection-translator-root .stx-panel-body {
   flex: 1 1 auto;
   margin: 0;
-  min-height: 78px;
+  min-height: min(78px, max(44px, var(--stx-height) - 104px));
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 14px 16px 16px;
@@ -316,14 +345,6 @@
   margin: 0;
   min-height: 0;
   padding: 10px 12px;
-}
-
-#selection-translator-root .stx-copy-translation {
-  border: 1px solid var(--stx-line);
-  font-weight: 500;
-  height: 32px;
-  padding: 0 14px;
-  width: 100%;
 }
 
 #selection-translator-root .stx-visually-hidden {

@@ -23,6 +23,7 @@ export const es: Messages = {
   "toolbar.copied": "Copiado",
   "toolbar.copyFailed": "Error",
 
+  "panel.move": "Arrastra o usa las flechas para mover la ventana",
   "panel.label": "Traducción",
   "panel.targetLanguage": "Idioma de destino",
   "panel.copyTranslation": "Copiar la traducción",

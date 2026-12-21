@@ -7,13 +7,15 @@ import {
 } from "./i18n.js";
 import { appendLanguageOptions, localizeTree } from "./i18n-dom.js";
 import { shouldRefreshSelectionForKey } from "./keyboard.js";
+import { isTargetLanguage } from "./languages.js";
 import { getRuntimeMessage, type RuntimeMessage } from "./messages.js";
+import { createOverlay, selectionAnchor } from "./overlay.js";
+import type { Anchor } from "./placement.js";
 import {
+  type ContentSettings,
   clampPanelOpacity,
   DEFAULT_SETTINGS,
-  mergeSettings,
-  type Settings,
-  type SettingsInput,
+  getContentSettings,
 } from "./settings.js";
 import { normalizeSelectionText } from "./text.js";
 import { type CopyOutcome, translateAndCopy } from "./translate-copy.js";
@@ -52,19 +54,14 @@ function joinWordings(...parts: Wording[]): Wording {
   const UI_Z_INDEX = 2147483647;
 
   type ToolbarAction =
-    | "translate"
-    | "copy-selected"
-    | "translate-copy"
-    | "settings"
-    | "close";
+    "translate" | "copy-selected" | "translate-copy" | "settings" | "close";
   type PanelState = "loading" | "ready" | "error";
-  type UsefulRect = Pick<
-    DOMRect,
-    "left" | "right" | "top" | "bottom" | "width" | "height"
-  >;
+  let toolbarOverlay: ReturnType<typeof createOverlay> | undefined;
+  let panelOverlay: ReturnType<typeof createOverlay> | undefined;
+  let panelSelection: SelectionSnapshot | null = null;
   type SelectionSnapshot = {
     text: string;
-    rect: UsefulRect;
+    rect: Anchor | null;
   };
 
   let root: HTMLDivElement | null = null;
@@ -73,7 +70,6 @@ function joinWordings(...parts: Wording[]): Wording {
   let currentSelection: SelectionSnapshot | null = null;
   let currentTranslation = "";
   let selectionTimer: ReturnType<typeof setTimeout> | undefined;
-  let ignoreSelectionUntil = 0;
   let activeTranslationRequestId = 0;
   // What the panel and the toolbar show from code, kept as wordings so that a
   // language change can render them again: the panel text, the note the panel
@@ -85,7 +81,7 @@ function joinWordings(...parts: Wording[]): Wording {
   let toolbarFlash: Wording | null = null;
   let panelFlashTimer: ReturnType<typeof setTimeout> | undefined;
   let toolbarFlashTimer: ReturnType<typeof setTimeout> | undefined;
-  let cachedSettings: Settings = { ...DEFAULT_SETTINGS };
+  let cachedSettings = getContentSettings(DEFAULT_SETTINGS);
   // The browser language until the settings arrive; `applyLocale` then corrects it.
   let t: Translate = createTranslator(getUiLocale("auto"));
 
@@ -125,12 +121,22 @@ function joinWordings(...parts: Wording[]): Wording {
     });
   }
 
-  async function refreshSettings(): Promise<Settings> {
-    const settings = await sendMessage<Settings>({ type: "ST_GET_SETTINGS" });
-    cachedSettings = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  let receivedUpdate = false;
+  async function refreshSettings() {
+    const settings = await sendMessage<ContentSettings>({ type: "ST_GET_SETTINGS" });
+    if (settings && !receivedUpdate) applySettings(settings);
+  }
+
+  function applySettings(settings: ContentSettings) {
+    const previous = cachedSettings;
+    cachedSettings = settings;
     applyAppearance();
-    applyLocale();
-    return cachedSettings;
+    if (previous.uiLanguage !== settings.uiLanguage) applyLocale();
+    if (!settings.showSelectionToolbar) hideToolbar();
+    if (panel && previous.targetLanguage !== settings.targetLanguage) {
+      getRequiredElement(".stx-language-select", HTMLSelectElement, panel).value =
+        settings.targetLanguage;
+    }
   }
 
   function getLocale() {
@@ -166,7 +172,7 @@ function joinWordings(...parts: Wording[]): Wording {
     }
   }
 
-  function getSettings(): Settings {
+  function getSettings(): ContentSettings {
     return cachedSettings;
   }
 
@@ -204,6 +210,11 @@ function joinWordings(...parts: Wording[]): Wording {
     applyAppearance(root);
     root.lang = getLocale();
     document.documentElement.append(root);
+    // Escape transformed ancestors and page stacking contexts.
+    if (root.showPopover) {
+      root.popover = "manual";
+      root.showPopover();
+    }
     return root;
   }
 
@@ -270,7 +281,7 @@ function joinWordings(...parts: Wording[]): Wording {
         return;
       }
 
-      ignoreSelectionUntil = Date.now() + 400;
+      clearTimeout(selectionTimer);
       void handleToolbarAction(action);
     });
 
@@ -317,7 +328,7 @@ function joinWordings(...parts: Wording[]): Wording {
     panel.setAttribute("role", "dialog");
     panel.dataset.i18nAriaLabel = "panel.label";
     panel.innerHTML = `
-      <div class="stx-panel-header">
+      <div class="stx-panel-header" role="group" tabindex="0" data-i18n-aria-label="panel.move">
         <label class="stx-language-label">
           <span class="stx-visually-hidden" data-i18n="panel.targetLanguage"></span>
           <select class="stx-language-select"></select>
@@ -392,48 +403,14 @@ function joinWordings(...parts: Wording[]): Wording {
       return null;
     }
 
-    let rect: UsefulRect | null = null;
-
-    if (selection && selection.rangeCount > 0) {
-      const range = selection.getRangeAt(0);
-      rect = getUsefulRect(range);
-    }
-
-    return {
-      text,
-      rect: rect || getCenteredRect(),
-    };
+    const rect =
+      selection && (!forcedText || normalizeSelectionText(selection.toString()) === text)
+        ? selectionAnchor(selection)
+        : null;
+    return { text, rect };
   }
 
-  function getUsefulRect(range: Range): UsefulRect | null {
-    const rects = [...range.getClientRects()].filter(
-      (rect) => rect.width > 0 && rect.height > 0,
-    );
-
-    if (rects.length > 0) {
-      return rects[rects.length - 1] ?? null;
-    }
-
-    const rect = range.getBoundingClientRect();
-    return rect.width > 0 || rect.height > 0 ? rect : null;
-  }
-
-  function getCenteredRect(): UsefulRect {
-    return {
-      left: window.innerWidth / 2 - 80,
-      right: window.innerWidth / 2 + 80,
-      top: window.innerHeight / 2 - 20,
-      bottom: window.innerHeight / 2 + 20,
-      width: 160,
-      height: 40,
-    };
-  }
-
-  async function updateSelectionFromPage(): Promise<void> {
-    if (Date.now() < ignoreSelectionUntil) {
-      return;
-    }
-
+  function updateSelectionFromPage(): void {
     if (isSelectionInsideUi(window.getSelection())) {
       return;
     }
@@ -446,6 +423,7 @@ function joinWordings(...parts: Wording[]): Wording {
 
     const snapshot = getSelectionSnapshot();
     if (!snapshot) {
+      currentSelection = null;
       if (!settings.keepPanelOpen) {
         hideAll();
       } else {
@@ -455,8 +433,8 @@ function joinWordings(...parts: Wording[]): Wording {
     }
 
     currentSelection = snapshot;
-    currentTranslation = "";
-    showToolbar(snapshot.rect);
+    if (snapshot.rect) showToolbar(snapshot.rect);
+    else hideToolbar();
   }
 
   function scheduleSelectionUpdate() {
@@ -464,57 +442,20 @@ function joinWordings(...parts: Wording[]): Wording {
     selectionTimer = setTimeout(updateSelectionFromPage, 80);
   }
 
-  function showToolbar(rect: UsefulRect) {
+  function showToolbar(rect: Anchor) {
     const nextToolbar = ensureToolbar();
-    nextToolbar.classList.remove(HIDDEN_CLASS);
-    positionElement(nextToolbar, rect, "toolbar");
+    toolbarOverlay ??= createOverlay(nextToolbar);
+    toolbarOverlay.show(rect);
   }
 
-  function showPanel(rect: UsefulRect) {
+  function showPanel(rect: Anchor | null) {
     const nextPanel = ensurePanel();
-    nextPanel.classList.remove(HIDDEN_CLASS);
-    positionElement(nextPanel, rect, "panel");
-  }
-
-  function positionElement(
-    element: HTMLElement,
-    rect: UsefulRect,
-    mode: "toolbar" | "panel",
-  ) {
-    element.style.position = "fixed";
-    element.style.left = "0px";
-    element.style.top = "0px";
-    element.style.visibility = "hidden";
-
-    requestAnimationFrame(() => {
-      const box = element.getBoundingClientRect();
-      const gap = mode === "panel" ? 14 : 8;
-      const viewportPadding = 8;
-      const maxLeft = window.innerWidth - box.width - viewportPadding;
-      const maxTop = window.innerHeight - box.height - viewportPadding;
-
-      let left: number;
-      let top: number;
-
-      if (mode === "panel" && rect.right + box.width + gap < window.innerWidth) {
-        left = rect.right + gap;
-        top = Math.max(viewportPadding, rect.top - 4);
-      } else {
-        left = rect.left;
-        top = rect.bottom + gap;
-      }
-
-      left = Math.max(viewportPadding, Math.min(left, maxLeft));
-      top = Math.max(viewportPadding, Math.min(top, maxTop));
-
-      element.style.left = `${left}px`;
-      element.style.top = `${top}px`;
-      element.style.visibility = "visible";
-
-      if (mode === "panel") {
-        playEnterAnimation(element);
-      }
-    });
+    panelOverlay ??= createOverlay(
+      nextPanel,
+      getRequiredElement(".stx-panel-header", HTMLDivElement, nextPanel),
+    );
+    panelOverlay.show(rect);
+    playEnterAnimation(nextPanel);
   }
 
   function playEnterAnimation(element: HTMLElement) {
@@ -525,11 +466,12 @@ function joinWordings(...parts: Wording[]): Wording {
   }
 
   function hideToolbar() {
-    toolbar?.classList.add(HIDDEN_CLASS);
+    toolbarOverlay?.hide();
   }
 
   function hidePanel() {
-    panel?.classList.add(HIDDEN_CLASS);
+    panelOverlay?.hide();
+    panelSelection = null;
     // A reply still on its way must neither fill nor be copied from a dismissed panel.
     activeTranslationRequestId++;
   }
@@ -608,17 +550,23 @@ function joinWordings(...parts: Wording[]): Wording {
   }
 
   /** Resolves to true only when this request's translation is the one on screen. */
-  async function openTranslationPanel(forcedText = ""): Promise<boolean> {
-    const snapshot = getSelectionSnapshot(forcedText) || currentSelection;
+  async function openTranslationPanel(
+    forcedText = "",
+    reusePanel = false,
+  ): Promise<boolean> {
+    const snapshot = reusePanel
+      ? panelSelection
+      : getSelectionSnapshot(forcedText) || currentSelection;
     if (!snapshot?.text) {
       return false;
     }
 
-    currentSelection = snapshot;
+    dismissToolbar();
+    panelSelection = snapshot;
     currentTranslation = "";
     const requestId = ++activeTranslationRequestId;
-    showPanel(snapshot.rect);
     setPanelState("loading", wording("panel.loading"));
+    if (!reusePanel) showPanel(snapshot.rect);
 
     const settings = getSettings();
     const languageSelect = getRequiredElement(
@@ -800,21 +748,30 @@ function joinWordings(...parts: Wording[]): Wording {
     }
 
     const targetLanguage = event.target.value;
-    const currentSettings = getSettings();
-    cachedSettings = {
-      ...currentSettings,
+    if (!isTargetLanguage(targetLanguage)) return;
+    const saved = await sendMessage<{ ok: boolean }>({
+      type: "ST_SET_TARGET",
       targetLanguage,
-    };
-    // Only this field: a whole copy could put back values changed elsewhere.
-    await chrome.storage.sync.set({ targetLanguage });
+    });
+    if (!saved?.ok) {
+      event.target.value = cachedSettings.targetLanguage;
+      return;
+    }
+    cachedSettings.targetLanguage = targetLanguage;
 
-    if (currentSelection?.text) {
-      await openTranslationPanel(currentSelection.text);
+    if (panelSelection) {
+      await openTranslationPanel("", true);
     }
   }
 
   chrome.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
     const runtimeMessage = getRuntimeMessage(message);
+
+    if (runtimeMessage?.type === "ST_SETTINGS_CHANGED") {
+      receivedUpdate = true;
+      applySettings(runtimeMessage.settings);
+      return false;
+    }
 
     if (runtimeMessage?.type === "ST_CONTEXT_TRANSLATE") {
       void openTranslationPanel(runtimeMessage.text);
@@ -832,47 +789,28 @@ function joinWordings(...parts: Wording[]): Wording {
   });
 
   document.addEventListener("selectionchange", scheduleSelectionUpdate);
-  document.addEventListener("mouseup", scheduleSelectionUpdate);
+  document.addEventListener("mouseup", (event) => {
+    if (!root?.contains(event.target as Node)) scheduleSelectionUpdate();
+  });
   document.addEventListener("keyup", (event) => {
-    if (shouldRefreshSelectionForKey(event.key)) {
+    if (!root?.contains(event.target as Node) && shouldRefreshSelectionForKey(event.key))
       scheduleSelectionUpdate();
-    }
   });
-  window.addEventListener("scroll", () => {
-    if (currentSelection?.rect && toolbar && !toolbar.classList.contains(HIDDEN_CLASS)) {
-      hideToolbar();
-    }
-  });
-
-  if (chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName !== "sync") {
-        return;
-      }
-
-      const changedSettings = Object.fromEntries(
-        Object.entries(changes).map(([key, change]) => [key, change.newValue]),
-      ) as SettingsInput;
-      cachedSettings = mergeSettings({
-        ...cachedSettings,
-        ...changedSettings,
-      });
-      applyAppearance();
-
-      if (changes?.uiLanguage) {
-        applyLocale();
-      }
-
-      if (changes?.targetLanguage && panel && !panel.classList.contains(HIDDEN_CLASS)) {
-        const languageSelect = getRequiredElement(
-          ".stx-language-select",
-          HTMLSelectElement,
-          panel,
-        );
-        languageSelect.value = cachedSettings.targetLanguage;
-      }
-    });
+  function dismissToolbar() {
+    clearTimeout(selectionTimer);
+    hideToolbar();
   }
+  window.addEventListener(
+    "scroll",
+    (event) => {
+      if (event.target instanceof Node && root?.contains(event.target)) return;
+      dismissToolbar();
+    },
+    true,
+  );
+  window.addEventListener("resize", dismissToolbar);
+  window.visualViewport?.addEventListener("scroll", dismissToolbar);
+  window.visualViewport?.addEventListener("resize", dismissToolbar);
 
   void refreshSettings();
 })();

@@ -3,7 +3,6 @@ import test from "node:test";
 
 import {
   buildAcceptLanguage,
-  GOOGLE_ORIGINS,
   GOOGLE_ROUTES,
   parseGoogleResponse,
 } from "../src/google.js";
@@ -17,7 +16,7 @@ test("google routes start with the endpoint that survives rate limiting", () => 
   assert.equal(first?.origin, "https://clients5.google.com");
   assert.equal(second?.origin, "https://translate.googleapis.com");
   assert.equal(third?.id, "dict-chrome-ex-plain");
-  assert.deepEqual([...GOOGLE_ORIGINS].sort(), [
+  assert.deepEqual([...new Set(GOOGLE_ROUTES.map((route) => route.origin))].sort(), [
     "https://clients5.google.com",
     "https://translate.googleapis.com",
   ]);

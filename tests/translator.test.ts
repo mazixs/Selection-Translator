@@ -546,3 +546,46 @@ test("translateText hides raw network error details from the result message", as
   assert.equal(shown.includes("user:secret"), false);
   assert.equal(shown.includes("translate.example.com"), false);
 });
+
+test("changing LibreTranslate servers isolates pending and cached translations", async () => {
+  const runtime = createTestRuntime();
+  const calls: FetchCall[] = [];
+  const translate = (endpoint: string) =>
+    translateText({
+      runtime,
+      text: "one",
+      settings: { provider: "libretranslate", endpoint, libreTranslateApiKey: "fake" },
+      fetchImpl: async (url, init = {}) => {
+        calls.push({ url, init });
+        return Response.json({ translatedText: String(url) });
+      },
+    });
+  const a = "https://a.example/translate";
+  const b = "https://b.example/translate";
+  const [first, second] = await Promise.all([translate(a), translate(b)]);
+  assert.equal(first.ok && first.translatedText, a);
+  assert.equal(second.ok && second.translatedText, b);
+  assert.deepEqual(await translate(a), first);
+  assert.equal(calls.length, 2);
+  for (const { init } of calls) {
+    assert.equal(init.redirect, "error");
+    assert.equal(init.credentials, "omit");
+    assert.ok(init.signal instanceof AbortSignal);
+  }
+});
+
+test("sharing a trimmed prefix preserves each caller's truncation flag", async () => {
+  const runtime = createTestRuntime();
+  const prefix = "a".repeat(100);
+  const translate = (text: string) =>
+    translateText({
+      runtime,
+      text,
+      settings: { maxCharacters: 100 },
+      fetchImpl: async () => Response.json({ sentences: [{ trans: "result" }] }),
+    });
+  const [short, long] = await Promise.all([translate(prefix), translate(`${prefix}b`)]);
+  assert.ok(short.ok && long.ok);
+  assert.equal(short.wasTrimmed, false);
+  assert.equal(long.wasTrimmed, true);
+});

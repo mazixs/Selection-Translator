@@ -23,6 +23,7 @@ export const ru: Messages = {
   "toolbar.copied": "Скопировано",
   "toolbar.copyFailed": "Не вышло",
 
+  "panel.move": "Перетащите окно или используйте стрелки",
   "panel.label": "Перевод",
   "panel.targetLanguage": "Язык перевода",
   "panel.copyTranslation": "Скопировать перевод",

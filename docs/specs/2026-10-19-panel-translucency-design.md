@@ -33,16 +33,16 @@ Date: 2026-10-19, Chrome 155.
 
 One panel covers about 6 percent of the screen, and 16 panels cover the whole screen.
 
-| How much blur is on screen | GPU | No GPU |
-|---|---|---|
-| No blur, any number of panels | 144 fps | 60 fps |
-| 75 % opacity, no blur, 16 panels | 144 fps | 60 fps |
-| 1 panel, our CSS | 144 fps | 60 fps |
-| 4 panels | 144 fps | 59 fps, one dropped frame |
-| 16 panels, the whole screen | 144 fps | 21 fps |
-| 16 panels, `blur(16px)` without `saturate` | 144 fps | 22 fps |
-| 16 panels, `blur(8px) saturate(1.6)` | 144 fps | 23 fps |
-| 48 overlapping panels, about three screens | 103 fps | 9 fps |
+| How much blur is on screen                 | GPU     | No GPU                    |
+| ------------------------------------------ | ------- | ------------------------- |
+| No blur, any number of panels              | 144 fps | 60 fps                    |
+| 75 % opacity, no blur, 16 panels           | 144 fps | 60 fps                    |
+| 1 panel, our CSS                           | 144 fps | 60 fps                    |
+| 4 panels                                   | 144 fps | 59 fps, one dropped frame |
+| 16 panels, the whole screen                | 144 fps | 21 fps                    |
+| 16 panels, `blur(16px)` without `saturate` | 144 fps | 22 fps                    |
+| 16 panels, `blur(8px) saturate(1.6)`       | 144 fps | 23 fps                    |
+| 48 overlapping panels, about three screens | 103 fps | 9 fps                     |
 
 **Conclusions:**
 

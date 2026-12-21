@@ -5,6 +5,7 @@ import {
   clampMaxCharacters,
   clampPanelOpacity,
   DEFAULT_SETTINGS,
+  getContentSettings,
   mergeSettings,
   saveSettings,
 } from "../src/settings.js";
@@ -136,4 +137,20 @@ test("mergeSettings follows the browser language unless a supported one is chose
   assert.equal(mergeSettings({ uiLanguage: "de" }).uiLanguage, "auto");
   assert.equal(mergeSettings({ uiLanguage: 1 }).uiLanguage, "auto");
   assert.equal(mergeSettings({}).panelOpacity, 75);
+});
+
+test("content scripts receive only display preferences", () => {
+  const settings = mergeSettings({
+    yandexApiKey: "private",
+    libreTranslateApiKey: "private",
+    endpoint: "https://private.example",
+    targetLanguage: "de",
+  });
+  assert.deepEqual(getContentSettings(settings), {
+    targetLanguage: "de",
+    uiLanguage: "auto",
+    showSelectionToolbar: true,
+    keepPanelOpen: false,
+    panelOpacity: 75,
+  });
 });

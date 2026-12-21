@@ -35,7 +35,14 @@ test("background reads settings from storage per request and keeps the menu up t
   // A worker-lifetime copy went stale between a write and its onChanged event.
   assert.equal(backgroundScript.includes("createSettingsCache"), false);
   assert.match(backgroundScript, /const settings = await loadSettings\(\);/);
-  assert.match(backgroundScript, /sendResponse\(await loadSettings\(\)\)/);
+  assert.match(
+    backgroundScript,
+    /sendResponse\(getContentSettings\(await loadSettings\(\)\)\)/,
+  );
+  assert.match(
+    backgroundScript,
+    /sync\.setAccessLevel\(\{ accessLevel: "TRUSTED_CONTEXTS" \}\)/,
+  );
   // An older refresh still waiting for settings must not overwrite a newer menu.
   assert.match(backgroundScript, /const refreshId = \+\+menuRefreshId;/);
   assert.match(backgroundScript, /if \(refreshId === menuRefreshId\)/);

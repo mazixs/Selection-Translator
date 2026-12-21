@@ -25,6 +25,7 @@ export const en = {
   "toolbar.copied": "Copied",
   "toolbar.copyFailed": "Failed",
 
+  "panel.move": "Drag or use arrow keys to move",
   "panel.label": "Translation",
   "panel.targetLanguage": "Target language",
   "panel.copyTranslation": "Copy translation",

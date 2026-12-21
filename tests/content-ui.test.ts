@@ -27,14 +27,10 @@ test("content script guards against stale translation responses", () => {
 test("content script caches settings and listens for storage changes", () => {
   const contentScript = readFileSync(join(ROOT, "src/content.ts"), "utf8");
 
-  assert.match(
-    contentScript,
-    /let cachedSettings: Settings = \{ \.\.\.DEFAULT_SETTINGS \};/,
-  );
-  assert.match(contentScript, /async function refreshSettings/);
-  assert.equal(contentScript.includes("chrome.storage.onChanged.addListener"), true);
-  assert.equal(contentScript.includes("changes?.targetLanguage"), true);
-  assert.equal(contentScript.includes("cachedSettings = mergeSettings"), true);
+  assert.match(contentScript, /getContentSettings\(DEFAULT_SETTINGS\)/);
+  assert.match(contentScript, /ST_SETTINGS_CHANGED/);
+  assert.match(contentScript, /ST_GET_SETTINGS/);
+  assert.doesNotMatch(contentScript, /chrome\.storage/);
 });
 
 test("selection toolbar uses the extension icon instead of a Yandex-like letter", () => {
@@ -75,7 +71,7 @@ test("panel text can be selected by hand while the toolbar keeps the page select
   );
   assert.match(
     contentScript,
-    /async function updateSelectionFromPage[\s\S]{0,220}isSelectionInsideUi\(window\.getSelection\(\)\)/,
+    /function updateSelectionFromPage[\s\S]{0,220}isSelectionInsideUi\(window\.getSelection\(\)\)/,
   );
   assert.match(contentStyles, /\.stx-panel-text \{[^}]*cursor: text;/);
   assert.match(contentStyles, /\.stx-panel-text \{[^}]*user-select: text;/);
@@ -220,7 +216,10 @@ test("content script takes every text from the catalogs and follows a language c
 
   assert.match(applyLocale, /t = createTranslator\(locale\);/);
   assert.match(applyLocale, /localizeTree\(root, t\);/);
-  assert.match(contentScript, /if \(changes\?\.uiLanguage\) \{\s+applyLocale\(\);/);
+  assert.match(
+    contentScript,
+    /previous.uiLanguage !== settings.uiLanguage\) applyLocale\(\);/,
+  );
   assert.match(
     contentScript,
     /setPanelState\("error", \(t\) => describeTranslationFailure\(result, t\)\);/,
@@ -247,7 +246,7 @@ test("a language change renders the texts set from code again, flashes included"
 test("the panel language change writes only that field", () => {
   const contentScript = readFileSync(join(ROOT, "src/content.ts"), "utf8");
 
-  // A whole settings copy could put back values changed on the settings page.
-  assert.match(contentScript, /chrome\.storage\.sync\.set\(\{ targetLanguage \}\)/);
-  assert.doesNotMatch(contentScript, /storage\.sync\.set\(\{\s*\.\.\.cachedSettings/);
+  assert.match(contentScript, /ST_SET_TARGET/);
+  const background = readFileSync(join(ROOT, "src/background.ts"), "utf8");
+  assert.match(background, /chrome\.storage\.sync\.set\(\{ targetLanguage \}\)/);
 });

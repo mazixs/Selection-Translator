@@ -45,6 +45,12 @@ The extension name and description in `chrome://extensions` and in the store are
 
 When you zoom, resize the browser or receive a longer translation, the panel moves just enough to stay in view. Scrolling the page dismisses the toolbar. If the browser cannot locate the selection, use the context menu to open a centered translation. See the [placement design](docs/specs/2026-12-21-overlay-placement.md).
 
+## Updating the extension
+
+Download the ZIP from the [latest release](https://github.com/mazixs/Selection-Translator/releases/latest) and extract it into the folder you originally loaded. Open `chrome://extensions`, reload Selection Translator and refresh your open tabs.
+
+[Version history](CHANGELOG.md)
+
 ## Development setup
 
 1. Clone the repository.
@@ -153,6 +159,10 @@ The extension works with several providers:
 
 For providers that need keys or their own endpoint, the values are set in the extension settings and are not stored in the repository.
 
+For LibreTranslate, use the final service URL. The extension does not follow redirects. Each translation request omits cookies and times out after 15 seconds. Content scripts receive only display preferences without API keys.
+
+Third-party service names are used only to choose a translation provider. The extension icons and design are the project's own assets.
+
 ## Google provider resilience
 
 Google web works without a key, so access is limited per IP address, and Google answers 429 with a "Sorry... automated queries" page. To keep translation working, the extension:
@@ -175,38 +185,6 @@ The translation panel and the settings page are designed for the task: the trans
 - the panel opacity is adjustable from 25 to 100 percent, 75 by default. Only the background shows through: text, borders and shadows stay opaque, and the page under the panel is blurred, so the translation reads well even on a busy site. At 100 percent the blur is off completely, an option for computers without hardware graphics acceleration. The load measurement and the sources behind the decision are in the [specification](docs/specs/2026-10-19-panel-translucency-design.md).
 
 The settings page has five sections with descriptions, the provider fields are shown only for the chosen service, and the source language appears when auto-detection is off. The Save button is active only when there are unsaved changes, and the action bar is pinned to the bottom of the window. The opacity slider comes with a live preview of the panel over a page mockup.
-
-## Upgrading to 1.5.0
-
-Version 1.5.0 makes the interface available in English, Russian and Spanish. By default it follows the browser language, and any other language gets English. If your browser is not in Russian and you want the Russian interface back, choose it in **Settings → Interface → Interface language**. Translation errors now also name the provider that failed. The permissions do not change. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
-
-## Upgrading to 1.6.0
-
-Drag the panel by its header. No new permissions are required. If you use an unpacked build, reload it at `chrome://extensions` and refresh open tabs.
-
-Only trusted extension contexts can access `chrome.storage.sync`. Content scripts receive five display preferences without API keys. Each translation request has a 15-second timeout and omits cookies. For LibreTranslate, configure the final service URL because the extension no longer follows redirects. Switching servers keeps cached results separate.
-
-## Upgrading to 1.4.0
-
-Version 1.4.0 changes the `⇄` button on the action toolbar: now it translates the selected text and copies the translation with one press. The translation is copied only if the window is still open and the tab is in focus, otherwise the window suggests pressing `⧉`.
-
-The default panel opacity is now 75 %, and the slider in the settings goes from 25 to 100 %. If you saved the settings before or changed the language in the translation window, the previous value stays: in 1.3.0 it was 100 %, that is, no blur. If the panel stayed opaque, move the opacity slider on the settings page; 100 % turns the background blur off. The extension icons are updated too. See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
-
-## Upgrading to 1.3.0
-
-Version 1.3.0 adds the panel opacity setting, the redesigned translation panel and settings page, and the cleanup of the selected text before translation.
-
-## Upgrading to 1.2.0
-
-Version 1.2.0 moves the Google provider to a chain of addresses and POST requests, and adds a cache, pauses after 429 and an automatic switch to a second provider. `https://clients5.google.com/*` is added to `host_permissions`, so Chrome asks to confirm the updated permissions.
-
-## Upgrading to 1.1.1
-
-Version 1.1.1 removes the experimental Yandex web provider, because it needed network header rewriting. Yandex Cloud Translate stays available as the main Yandex provider.
-
-If a shared API key was saved before, the extension moves it to the key of the active provider: Yandex Cloud or LibreTranslate. After the settings are saved, the old shared key field is removed from storage.
-
-Third-party service names are used only to choose a translation provider. The extension icons and design are the project's own assets.
 
 ## License
 

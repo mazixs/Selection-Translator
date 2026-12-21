@@ -1,191 +1,53 @@
 # Selection Translator
 
-**English** | [Русский](README.ru.md)
+**English** · [Русский](README.ru.md)
 
-Selection Translator translates selected text on the page in Chromium browsers. Select a passage and click `Translate` to read it, or use `⇄` to translate and copy in one step.
+Select text on a page and click **Translate**. The translation opens beside the text in a movable panel. Works in Chrome, Yandex Browser and other Chromium browsers.
 
-<p align="center">
-  <img src="docs/images/selection-toolbar.png" alt="Selected text and the toolbar with the Translate button" width="307">
-</p>
-
-The project is a Manifest V3 extension and works in Chrome, Yandex Browser and other Chromium browsers that support the extension APIs it needs.
-
-## Features
-
-- A toolbar at the active end of the selection, even when selecting backwards.
-- A movable panel with internal scrolling for long translations.
-- Copying the source text and the finished translation, including translate-and-copy with one `⇄` button. It copies only a translation that arrived for the current selection. If the translation window was closed before the reply came, the clipboard stays as it was. If the tab lost focus meanwhile, the translation is not copied either, and the window suggests pressing `⧉`.
-- The browser's native context menu for selected text.
-- Settings for the provider, the target language, the character limit and the panel behavior.
-- Google web, Yandex Cloud Translate and a LibreTranslate-compatible endpoint.
-- Resilience to Google's access limits: a chain of addresses, a cache, pauses and a switch to a second provider.
-- Adjustable panel opacity with a blurred background.
-- An interface in English, Russian and Spanish.
-
-## Interface language
-
-The panel, the context menu, the popup and the settings page speak English, Russian and Spanish.
-
-- By default the language follows the browser interface language, which usually matches the system one.
-- If the browser speaks another language, for example German or Chinese, the extension uses English.
-- The language can be set by hand under **Settings → Interface → Interface language**. The choice applies at once to the settings page and to the panels on open tabs.
-
-The extension name and description in `chrome://extensions` and in the store are localized by Chrome itself, always by the browser language.
-
-## Workflow
-
-1. Select text on any regular web page.
-2. Click `Translate`. The toolbar appears above the selection if there is too little space below it.
-3. Drag any empty part of the header with a mouse or finger to uncover the page. With a keyboard, Tab to the header and use the arrow keys. Hold Shift to move one pixel at a time.
-4. Choose another language in the header or press `⧉` to copy the translation. The panel keeps its position when you change languages or scroll the page. A new translation opens by the new selection.
+**[Download ZIP](https://github.com/mazixs/Selection-Translator/releases/latest/download/selection-translator-extension.zip)** · [What's new](CHANGELOG.md) · [Development](docs/development.md)
 
 <p align="center">
-  <img src="docs/images/translation-panel-en.png" alt="Translation panel with a language selector, draggable header and copy button" width="408">
+  <img src="docs/images/selection-toolbar.png" width="380" alt="Selected phrase with the Translate button">
+  <img src="docs/images/translation-panel-en.png" width="380" alt="English translation of the phrase with a language selector and copy button">
 </p>
 
-When you zoom, resize the browser or receive a longer translation, the panel moves just enough to stay in view. Scrolling the page dismisses the toolbar. If the browser cannot locate the selection, use the context menu to open a centered translation. See the [placement design](docs/specs/2026-12-21-overlay-placement.md).
+## Installation
 
-## Updating the extension
+1. Extract the ZIP to a folder you can keep. The browser loads the extension from this folder.
+2. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the folder containing `manifest.json`.
 
-Download the ZIP from the [latest release](https://github.com/mazixs/Selection-Translator/releases/latest) and extract it into the folder you originally loaded. Open `chrome://extensions`, reload Selection Translator and refresh your open tabs.
+**To update**, extract the new ZIP into the same folder, reload the extension at `chrome://extensions` and refresh your open tabs.
 
-[Version history](CHANGELOG.md)
+## Using the extension
 
-## Development setup
+| Action                         | How                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Translate a selection          | Click **Translate** on the toolbar or choose the translation command from the browser's context menu.                                                        |
+| Translate and copy in one step | Click **⇄**. Keep the tab active and the panel open until the translation arrives.                                                                           |
+| Copy text                      | Click **⧉** on the toolbar for the original text or in the panel for the translation.                                                                        |
+| Change the target language     | Select a language in the panel header. The translation updates in place.                                                                                     |
+| Move the panel                 | Drag any empty part of the header with a mouse or finger. With a keyboard, Tab to the header and use the arrow keys. Hold Shift to move one pixel at a time. |
 
-1. Clone the repository.
-2. Install the dependencies: `npm ci`.
-3. Build the extension: `npm run build`.
-4. Open `chrome://extensions` in the browser.
-5. Turn on developer mode.
-6. Press `Load unpacked`.
-7. Pick the `dist/` folder.
+The panel stays put as you scroll the page. Long translations scroll inside it. When you zoom or resize the browser, the panel moves just enough to stay on screen.
 
-After changes to the TypeScript code or `manifest.json`, run `npm run build` and reload the extension on the extensions page.
+## Settings and privacy
 
-## Commands
+Click **⋮** to open settings. You can hide the selection toolbar, adjust panel opacity, set a character limit or choose the interface language (English, Russian or Spanish).
 
-| Command                          | What it does                                                                              |
-| -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run lint`                   | Checks the code with Biome: linter, formatting and import order                           |
-| `npm run lint:fix`               | Formats the code and applies Biome's safe fixes                                           |
-| `npm run typecheck`              | Checks TypeScript in strict mode without writing files                                    |
-| `npm test`                       | Runs the tests with the built-in Node.js test runner and `tsx`                            |
-| `npm run build`                  | Builds the working Manifest V3 extension into `dist/`                                     |
-| `npm run verify`                 | Runs lint, typecheck, tests and build                                                     |
-| `npm run release-notes -- 1.4.0` | Prints a version's section of `CHANGELOG.md`: this is how CD gets the GitHub Release text |
-| `npm run pack`                   | Builds the extension and packs `dist/` into a zip archive in `outputs/`                   |
-| `npm run zip`                    | Packs an already built `dist/` without rebuilding, as CI does                             |
+When you request a translation, the extension sends the selected text to your provider. **Google web** works by default without a key. **Yandex Cloud Translate** requires an API key. **LibreTranslate** requires a direct service URL without redirects.
 
-The finished archive appears here:
+If Google fails or limits access, the extension can send the text to a second provider. It uses Yandex Cloud if a key is available, otherwise a configured LibreTranslate server. To prevent this, turn off **Translate with a second provider when Google limits access**.
 
-```text
-outputs/selection-translator-extension.zip
-```
+<details>
+<summary>How keys and translations are stored</summary>
 
-The `dist/` and `outputs/` folders are not versioned.
+Settings and API keys live in `chrome.storage.sync` and may sync across browsers. Content scripts receive only display preferences. Translation requests omit cookies and time out after 15 seconds per attempt.
 
-## Translations
+The extension caches up to 200 translations in memory for up to 30 minutes. The cache clears when the background worker stops.
 
-The texts live in `src/locales/`: `en.ts` is the reference catalog, `ru.ts` and `es.ts` follow its keys. TypeScript fails the build when a catalog misses a key or has an extra one, and the tests check that every text is filled and keeps the same `{placeholders}`.
+</details>
 
-- Pages and the panel refer to texts by key: `data-i18n` fills the text of an element, `data-i18n-title`, `data-i18n-aria-label` and `data-i18n-placeholder` fill the attribute.
-- Code gets texts through `t("key")` from `createTranslator()` in `src/i18n.ts`.
-- The background returns translation errors as codes, and the interface words them in its own language (`src/translation-messages.ts`).
-- The build writes `_locales/<locale>/messages.json` for the manifest from the same catalogs.
+---
 
-To add a language, create a catalog in `src/locales/`, register it in `UI_LOCALES` and `CATALOGS` in `src/i18n.ts`, and run `npm run verify`.
-
-## CI/CD
-
-Checks and the release are described by one GitHub Actions workflow: `.github/workflows/ci.yml`. The Node.js version comes from `.nvmrc`, currently 24 LTS. The extension is built once, and the finished archive is passed along the workflow.
-
-### CI
-
-CI runs on pull requests, pushes to `main`, pushes of a version tag and by hand. The `Verify extension` job:
-
-- installs the dependencies with `npm ci`, reusing the npm cache between runs until `package-lock.json` changes;
-- runs lint, typecheck, tests and build as separate steps, so the log shows right away which check failed;
-- packs the built `dist/` into a zip without building again;
-- keeps the archive as a run artifact for 14 days: it can be downloaded and installed without building the extension locally.
-
-### CD
-
-CD runs only when a version git tag is pushed, for example `v1.0.0` or `v1.0`.
-
-On a tag the `Verify extension` job also:
-
-- turns a short tag like `v1.0` into the version `1.0.0`;
-- checks the tag version against `version` in `package.json` and `manifest.json`, before installing the dependencies;
-- takes the release text from this version's section in `CHANGELOG.md`.
-
-Then the `Publish release` job downloads the artifact and publishes a GitHub Release. It builds nothing again, so the release gets exactly the archive that passed the checks. Only this job can write to the repository.
-
-Before a release, add a `## X.Y.Z - YYYY-MM-DD` section for the new version to `CHANGELOG.md`: its text becomes the GitHub Release description. The tests check that such a section exists for the version in `package.json`, and that the versions in `package.json`, `package-lock.json` and `manifest.json` match.
-
-A release example:
-
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
-
-If the tag number does not match the versions in `package.json` and `manifest.json`, or `CHANGELOG.md` has no section for this version or it is empty, the release stops.
-
-## Project structure
-
-| Path                 | Purpose                                                                                                                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CHANGELOG.md`       | The change log by version, the source of the GitHub Release text                                                                                                     |
-| `manifest.json`      | The Manifest V3 configuration, points to the JS files in the built `dist/`                                                                                           |
-| `src/`               | TypeScript code of the content script, the background service worker, the settings and the translators                                                               |
-| `src/locales/`       | Interface texts in English, Russian and Spanish                                                                                                                      |
-| `popup/`             | The extension popup: HTML/CSS and a TypeScript entry point                                                                                                           |
-| `options/`           | The settings page: HTML/CSS and a TypeScript entry point                                                                                                             |
-| `assets/`            | Extension icons: SVG sources and PNGs rendered from them. Only files the extension loads go into the build                                                           |
-| `scripts/`           | Building the TypeScript sources into a working `dist/`, the list of assets it includes, the manifest `_locales`, and extracting the release text from `CHANGELOG.md` |
-| `tests/`             | Tests of the manifest, the build contents, the UI scripts, the translations, the settings and the translators                                                        |
-| `docs/`              | README screenshots and design specifications                                                                                                                         |
-| `.github/workflows/` | The GitHub Actions workflow: checks, build and release publishing                                                                                                    |
-| `.nvmrc`             | The Node.js version for development and CI                                                                                                                           |
-
-## Translation providers
-
-The extension works with several providers:
-
-- Google web;
-- Yandex Cloud Translate;
-- a LibreTranslate-compatible endpoint.
-
-For providers that need keys or their own endpoint, the values are set in the extension settings and are not stored in the repository.
-
-For LibreTranslate, use the final service URL. The extension does not follow redirects. Each translation request omits cookies and times out after 15 seconds. Content scripts receive only display preferences without API keys.
-
-Third-party service names are used only to choose a translation provider. The extension icons and design are the project's own assets.
-
-## Google provider resilience
-
-Google web works without a key, so access is limited per IP address, and Google answers 429 with a "Sorry... automated queries" page. To keep translation working, the extension:
-
-- sends the request along a chain of three Google addresses, starting with `clients5.google.com` and the `dict-chrome-ex` client, which answers even where `translate.googleapis.com` already returns 429;
-- sends the text in the body of a POST request, not in the URL: Google rejects a long GET address with error 400 from about 2500 Cyrillic characters;
-- spaces requests out in time with jitter, and pauses after a 429 instead of hammering the address again;
-- caches translations for 30 minutes and merges identical parallel requests into one;
-- when Google limits access and the settings have a Yandex Cloud key or your own endpoint, sends the translation there automatically. This is turned off with the "Translate with a second provider when Google limits access" switch.
-
-The extension does not replace the `User-Agent` and `Referer` headers: `fetch` forbids it, and `declarativeNetRequest` would need extra permissions.
-
-## Appearance
-
-The translation panel and the settings page are designed for the task: the translation reads first, and the rest stays out of the way.
-
-- The translation is set at 15 pixels with a 1.55 line height, and the selection from the page is cleaned of table pipes, list markers, soft hyphens and line breaks;
-- while the request runs, the panel shows a three-line skeleton instead of a lone caption, and it also keeps the panel from jumping when the reply arrives;
-- buttons have pressed and keyboard focus states, and the panel opens with a short 170 ms appearance that `prefers-reduced-motion` turns off;
-- the panel opacity is adjustable from 25 to 100 percent, 75 by default. Only the background shows through: text, borders and shadows stay opaque, and the page under the panel is blurred, so the translation reads well even on a busy site. At 100 percent the blur is off completely, an option for computers without hardware graphics acceleration. The load measurement and the sources behind the decision are in the [specification](docs/specs/2026-10-19-panel-translucency-design.md).
-
-The settings page has five sections with descriptions, the provider fields are shown only for the chosen service, and the source language appears when auto-detection is off. The Save button is active only when there are unsaved changes, and the action bar is pinned to the bottom of the window. The opacity slider comes with a live preview of the panel over a page mockup.
-
-## License
-
-Apache-2.0. See [LICENSE](LICENSE) for details.
+[Apache-2.0 license](LICENSE) · [Report an issue](https://github.com/mazixs/Selection-Translator/issues)
